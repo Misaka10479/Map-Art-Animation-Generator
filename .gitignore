@@ -1,0 +1,13 @@
+.gradle/
+build/
+run/
+.idea/
+.vscode/
+.DS_Store
+*.log
+*.iml
+.env
+libs/
+screenshots/
+schematics/
+saves/

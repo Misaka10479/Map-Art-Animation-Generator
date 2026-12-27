@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "map_frame_runner",
+  "version": "${version}",
+  "name": "地图画动画生成器 (Map Art Animation Generator)",
+  "description": "World-configured Litematica map-animation placement, refresh, camera, and screenshot automation for singleplayer.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.mystikus.mapanimation.MapAnimationClient"
+    ]
+  },
+  "mixins": [
+    "map-frame-runner.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "1.21.2",
+    "java": ">=21",
+    "litematica": ">=0.20.8",
+    "malilib": ">=0.22.8"
+  },
+  "license": "LGPL-3.0-only"
+}

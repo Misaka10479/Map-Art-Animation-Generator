@@ -1,0 +1,95 @@
+plugins {
+    id 'fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+}
+
+// Keep the two mods external. Local overrides are for compatibility testing.
+File externalMod(String id, String path, String expected) {
+    def override = findProperty(id + 'Jar')
+    if (override) {
+        File local = file(override)
+        if (!local.isFile()) throw new GradleException("Missing local mod: $local")
+        return local
+    }
+    File target = file(".gradle/external/" + path.tokenize('/').last())
+    if (!target.isFile()) {
+        if (gradle.startParameter.offline) throw new GradleException("Missing $id. Set -P${id}Jar=/path/to/mod.jar")
+        target.parentFile.mkdirs()
+        def connection = new URI("https://cdn.modrinth.com/data/" + path).toURL().openConnection()
+        connection.connectTimeout = 15000
+        connection.readTimeout = 60000
+        connection.setRequestProperty("User-Agent", "MapArtAnimationGenerator/Gradle")
+        def bytes = connection.inputStream.withCloseable { it.bytes }
+        if (bytes.digest('SHA-256') != expected) throw new GradleException("Invalid download: $id")
+        target.bytes = bytes
+    }
+    if (target.bytes.digest('SHA-256') != expected) throw new GradleException("Invalid cache: $target")
+    return target
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+    modCompileOnly files(externalMod('litematica', 'bEpr0Arc/versions/diPHpcNy/litematica-fabric-1.21.3-0.20.9.jar',
+        'e43f65b382878791f9a9a305b5f9e9fa675e4f7550f5e7358ec5272c2475a547'))
+    modCompileOnly files(externalMod('malilib', 'GcWjdA9I/versions/YyAlxssn/malilib-fabric-1.21.3-0.22.8.jar',
+        '3f87cbc2fb582896e8308f23b9526d14015f37e207834e62608ca2b802a84127'))
+}
+
+loom {
+    mixin {
+        useLegacyMixinAp = true
+        defaultRefmapName = 'map-frame-runner-refmap.json'
+    }
+}
+
+processResources {
+    inputs.property 'version', project.version
+
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+    withSourcesJar()
+}
+
+sourceSets {
+    catalogChecks {
+        java.srcDir 'checks'
+        compileClasspath = sourceSets.main.output
+        runtimeClasspath = output + compileClasspath
+    }
+}
+
+tasks.register('checkFrames', JavaExec) {
+    classpath = sourceSets.catalogChecks.runtimeClasspath
+    mainClass = 'FrameCatalogCheck'
+    args layout.buildDirectory.get().asFile.absolutePath
+}
+tasks.named('check') { dependsOn 'checkFrames' }
+
+tasks.named('jar') {
+    from('LICENSE', 'THIRD_PARTY.md')
+}

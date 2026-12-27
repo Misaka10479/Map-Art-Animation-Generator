@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.mystikus.mapanimation.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ClientPlayNetworkHandlerMixin",
+    "MinecraftClientTickMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
